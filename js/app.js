@@ -7,7 +7,7 @@ import { initOverview } from './overview.js';
 import { oneFingerZoom, twoFinger } from './gestures.js';
 import { getBearing, setBearing, onBearing, rotPt, clientToLocal, animateBearing, updateCompass } from './rotation.js';
 
-export const APP_VERSION = '1.14.0';
+export const APP_VERSION = '1.14.1';
 const d3 = window.d3;
 const $ = (s) => document.querySelector(s);
 const KINDS = ['erledigt', 'offen', 'hinweis'];
@@ -284,6 +284,8 @@ function cmpVersion(a, b) {
 }
 
 let remoteInfo = null;
+let lastUpdateCheck = 0;            // Zeitpunkt der letzten erfolgreichen Abfrage
+const UPDATE_EVERY = 60 * 60 * 1000; // beim Zurückholen in den Vordergrund höchstens stündlich
 /** Fragt version.json beim Server ab. manual = vom Knopf ausgelöst (dann immer Rückmeldung). */
 async function checkUpdate(manual) {
   if (!navigator.onLine) { if (manual) toast('Kein Internet – Update-Prüfung nicht möglich.'); return; }
@@ -291,6 +293,7 @@ async function checkUpdate(manual) {
     const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`Server antwortet ${res.status}`);
     remoteInfo = await res.json();
+    lastUpdateCheck = Date.now();
   } catch (err) {
     if (manual) toast(`Update-Prüfung fehlgeschlagen: ${err.message}`);
     return;
@@ -369,6 +372,10 @@ function bindUpdate() {
     $('#dlg-about').showModal();
   };
   window.addEventListener('online', () => checkUpdate(false));
+  // Android hält die App oft im Hintergrund – beim Zurückholen ebenfalls nachsehen
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastUpdateCheck > UPDATE_EVERY) checkUpdate(false);
+  });
 }
 
 let ov;
