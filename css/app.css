@@ -282,3 +282,13 @@ body.not-installed .btn-settings::after { content: ''; position: absolute; top: 
 
 /* Positions-Knopf: grün, solange die Karte der Position folgt */
 .fab.on { background: var(--brand-2); color: #fff; }
+
+/* Update-Bildschirm */
+#update-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(2px); }
+#update-overlay .update-box { width: min(360px, 100%); background: var(--card); border: 1px solid var(--line);
+  border-radius: 16px; padding: 20px; display: grid; gap: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.12); }
+#update-overlay .update-ver, #update-overlay .update-count, #update-overlay p { color: var(--muted); font-size: .88rem; margin: 0; }
+#update-overlay .update-ver:empty { display: none; }
+.update-track { position: relative; height: 14px; background: #e7e5df; border-radius: 7px; overflow: hidden; }
+.update-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--brand-2); border-radius: 7px; transition: width .15s; }

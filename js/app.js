@@ -7,7 +7,7 @@ import { initOverview } from './overview.js';
 import { oneFingerZoom, twoFinger } from './gestures.js';
 import { getBearing, setBearing, onBearing, rotPt, clientToLocal, animateBearing, updateCompass } from './rotation.js';
 
-export const APP_VERSION = '1.13.1';
+export const APP_VERSION = '1.14.0';
 const d3 = window.d3;
 const $ = (s) => document.querySelector(s);
 const KINDS = ['erledigt', 'offen', 'hinweis'];
@@ -304,13 +304,47 @@ async function checkUpdate(manual) {
   }
 }
 
+/**
+ * Ladeanzeige über der ganzen App während des Updates. Bleibt bis zum Neuladen stehen.
+ * Gibt eine Funktion zum Weiterzählen zurück; close() entfernt sie wieder (bei Fehler).
+ */
+function updateOverlay(from, to) {
+  let el = document.getElementById('update-overlay');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'update-overlay';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.innerHTML = `<div class="update-box"><strong>Update wird geladen …</strong>
+      <span class="update-ver"></span>
+      <div class="update-track"><span class="update-fill" style="width:0%"></span></div>
+      <span class="update-count"></span>
+      <p>Bitte die App nicht schließen. Karten, Linien und Zeiten bleiben erhalten.</p></div>`;
+    document.body.append(el);
+  }
+  el.querySelector('.update-ver').textContent = to ? `Version ${from} → ${to}` : '';
+  const step = (done, total, text) => {
+    el.querySelector('.update-fill').style.width = `${total ? Math.round(done / total * 100) : 100}%`;
+    el.querySelector('.update-count').textContent = text ?? `${done} von ${total} Dateien`;
+  };
+  step.close = () => el.remove();
+  return step;
+}
+
 /** Holt alle Dateien frisch vom Server, leert den App-Cache und lädt neu. Daten bleiben erhalten. */
 async function doUpdate() {
   if (S.rec) { toast('Bitte zuerst die Track-Aufnahme beenden.'); return; }
-  busy('Neue Version wird geladen …');
+  const assets = remoteInfo?.assets || [];
+  const progress = updateOverlay(APP_VERSION, remoteInfo?.version);
   try {
-    const assets = remoteInfo?.assets || [];
-    for (const u of assets) await fetch(u, { cache: 'reload' });   // HTTP-Cache auffrischen
+    progress(0, assets.length);
+    let done = 0;
+    for (const u of assets) {                                     // HTTP-Cache auffrischen
+      const res = await fetch(u, { cache: 'reload' });
+      if (!res.ok) throw new Error(`${u} – Server antwortet ${res.status}`);
+      progress(++done, assets.length);
+    }
+    progress(assets.length, assets.length, 'Wird neu gestartet …');
     // nur UNSEREN App-Cache leeren – andere Apps unter derselben Adresse nicht anfassen
     for (const k of await caches.keys()) {
       if ((k.startsWith(CACHE_PREFIX) || /^mk-\d/.test(k)) && k !== INBOX_CACHE && k !== CACHE_PREFIX + 'osm-tiles') await caches.delete(k);
@@ -319,8 +353,8 @@ async function doUpdate() {
     const reg = await navigator.serviceWorker?.getRegistration?.();
     if (reg && new URL(reg.scope).pathname === new URL('./', location.href).pathname) await reg.unregister();
   } catch (err) {
-    busy(false);
-    toast(`Update fehlgeschlagen: ${err.message}`);
+    progress.close();
+    toast(`Update fehlgeschlagen: ${err.message}. Die bisherige Version läuft weiter.`);
     return;
   }
   location.replace(location.pathname + '?v=' + Date.now());

@@ -2,7 +2,7 @@
 // Alle Namen mit Präfix: unter dersauerlaender.github.io laufen mehrere Apps (z. B. OpenMixedRation)
 // mit gemeinsamem Speicher. Gelöscht werden NUR eigene Zwischenspeicher.
 const PREFIX = 'mulchkarten-';
-const VERSION = PREFIX + 'app-1.13.1';
+const VERSION = PREFIX + 'app-1.14.0';
 const INBOX = PREFIX + 'share-inbox';
 const ASSETS = [
   './',
@@ -117,6 +117,11 @@ self.addEventListener('fetch', (e) => {
   // Versionsdatei immer frisch vom Server
   if (url.pathname.endsWith('/version.json')) {
     e.respondWith(fetch(e.request, { cache: 'no-store' }));
+    return;
+  }
+  // Update-Knopf: cache 'reload' heißt „frisch vom Server“ – nicht aus unserem Cache beantworten
+  if (e.request.cache === 'reload') {
+    e.respondWith(fetch(e.request));
     return;
   }
   e.respondWith((async () => {
