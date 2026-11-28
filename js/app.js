@@ -7,7 +7,7 @@ import { initOverview } from './overview.js';
 import { oneFingerZoom, twoFinger } from './gestures.js';
 import { getBearing, setBearing, onBearing, rotPt, clientToLocal, animateBearing, updateCompass } from './rotation.js';
 
-export const APP_VERSION = '1.14.1';
+export const APP_VERSION = '1.15.0';
 const d3 = window.d3;
 const $ = (s) => document.querySelector(s);
 const KINDS = ['erledigt', 'offen', 'hinweis'];
@@ -708,6 +708,10 @@ function bindMap() {
   });
 
   $('#btn-back').onclick = () => history.back();
+  $('#t-lines').onclick = () => {
+    setLinesHidden(!S.linesHidden);
+    toast(S.linesHidden ? 'Linien ausgeblendet – nochmal tippen zum Einblenden.' : 'Linien eingeblendet.');
+  };
   $('#t-follow').onclick = () => {
     if (isFar()) {
       const d = distToPolygon([S.pos.lat, S.pos.lon], S.map.georef.footprint);
@@ -788,6 +792,7 @@ async function openMap(id) {
   }
   S.undo = [];
   updateUndo();
+  setLinesHidden(false);
   $('#map-pop').innerHTML = '';
   select(null);
   setDraw(false);
@@ -1102,7 +1107,20 @@ function updateInfo() {
 }
 
 // Werkzeuge
+/** Linien auf der Einzelkarte vorübergehend ausblenden (nur Anzeige, nichts wird gelöscht) */
+function setLinesHidden(hide) {
+  S.linesHidden = hide;
+  gFeat?.style('display', hide ? 'none' : null);
+  const b = $('#t-lines');
+  b.classList.toggle('on', hide);
+  b.setAttribute('aria-pressed', String(hide));
+  const t = hide ? 'Linien einblenden' : 'Linien ausblenden';
+  b.title = t; b.setAttribute('aria-label', t);
+  if (hide) select(null);
+}
+
 function setDraw(on) {
+  if (on && S.linesHidden) { setLinesHidden(false); toast('Linien wieder eingeblendet.'); }
   S.draw = on;
   $('#t-draw').classList.toggle('on', on);
   $('#stage').classList.toggle('drawing', on);
@@ -1145,6 +1163,7 @@ async function removeWithRestore(id, msg) {
 // Track-Aufnahme
 async function startRec() {
   if (!S.pos) { toast('Noch kein GPS-Signal.'); return; }
+  if (S.linesHidden) setLinesHidden(false);
   S.rec = { mapId: S.map.id, kind: S.kind, coords: [], startedAt: M.now() };
   addRecPoint();
   $('#t-rec').classList.add('on');

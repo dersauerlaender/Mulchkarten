@@ -292,3 +292,8 @@ body.not-installed .btn-settings::after { content: ''; position: absolute; top: 
 #update-overlay .update-ver:empty { display: none; }
 .update-track { position: relative; height: 14px; background: #e7e5df; border-radius: 7px; overflow: hidden; }
 .update-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--brand-2); border-radius: 7px; transition: width .15s; }
+
+/* Linien aus-/einblenden */
+#t-lines svg { display: block; margin: auto; }
+#t-lines .slash { display: none; }
+#t-lines.on .slash { display: inline; }

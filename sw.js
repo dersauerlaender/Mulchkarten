@@ -2,7 +2,7 @@
 // Alle Namen mit Präfix: unter dersauerlaender.github.io laufen mehrere Apps (z. B. OpenMixedRation)
 // mit gemeinsamem Speicher. Gelöscht werden NUR eigene Zwischenspeicher.
 const PREFIX = 'mulchkarten-';
-const VERSION = PREFIX + 'app-1.14.1';
+const VERSION = PREFIX + 'app-1.15.0';
 const INBOX = PREFIX + 'share-inbox';
 const ASSETS = [
   './',
